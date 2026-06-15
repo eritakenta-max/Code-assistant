@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>コードアシスタント</title>
+<style>
+:root {
+  --bg:#0f1117; --surface:#181c27; --surface2:#1f2436;
+  --border:#2a2f45; --accent:#5b8df6; --accent2:#7c5bf6;
+  --green:#3ecf8e; --yellow:#f5c842; --red:#f56565;
+  --text:#e8eaf0; --text2:#8891a8; --radius:12px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;}
+body{display:flex;justify-content:center;}
+#app{width:100%;max-width:480px;min-height:100dvh;position:relative;overflow:hidden;}
+
+/* ========== SCREENS ========== */
+.screen{position:absolute;inset:0;overflow-y:auto;transition:transform .25s cubic-bezier(.4,0,.2,1),opacity .25s;background:var(--bg);}
+.screen.hidden{transform:translateX(100%);opacity:0;pointer-events:none;}
+.screen.slide-left{transform:translateX(-100%)!important;opacity:0!important;}
+
+/* ========== HOME ========== */
+#home-header{padding:20px 16px 12px;display:flex;align-items:center;gap:10px;}
+.logo-mark{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:15px;}
+.home-title{font-size:18px;font-weight:700;letter-spacing:-.3px;}
+.home-actions{display:flex;gap:6px;margin-left:auto;}
+.icon-btn{background:var(--surface);border:1px solid var(--border);color:var(--text2);border-radius:9px;padding:7px 10px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:5px;transition:background .15s,color .15s;}
+.icon-btn:hover{background:var(--surface2);color:var(--text);}
+#search-wrap{padding:0 16px 12px;}
+#search{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px 10px 38px;color:var(--text);font-size:14px;outline:none;transition:border-color .15s;}
+#search:focus{border-color:var(--accent);}
+.search-icon{position:absolute;left:28px;top:50%;transform:translateY(-50%);color:var(--text2);font-size:14px;pointer-events:none;}
+#search-wrap{position:relative;}
+#app-list{padding:0 16px 100px;}
+.empty-state{text-align:center;padding:60px 20px;color:var(--text2);}
+.empty-icon{font-size:40px;margin-bottom:12px;}
+.empty-title{font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px;}
+.empty-desc{font-size:13px;}
+.app-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;cursor:pointer;transition:border-color .15s,background .15s;display:flex;align-items:center;gap:12px;}
+.app-card:hover{border-color:var(--accent);background:var(--surface2);}
+.card-icon{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.card-body{flex:1;min-width:0;}
+.card-name{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.card-meta{font-size:12px;color:var(--text2);margin-top:2px;}
+.card-arrow{color:var(--text2);font-size:16px;}
+.fab{position:fixed;bottom:24px;right:50%;transform:translateX(calc(50% - 240px + 16px));width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff;font-size:24px;cursor:pointer;box-shadow:0 4px 20px rgba(91,141,246,.45);display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s;z-index:10;}
+.fab:hover{transform:translateX(calc(50% - 240px + 16px)) scale(1.07);box-shadow:0 6px 28px rgba(91,141,246,.6);}
+@media(max-width:480px){.fab{right:16px;transform:none;}.fab:hover{transform:scale(1.07);}}
+
+/* ========== DETAIL ========== */
+#detail-header{padding:14px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:5;}
+.back-btn{background:none;border:none;color:var(--accent);font-size:16px;cursor:pointer;padding:4px;display:flex;align-items:center;gap:4px;}
+#app-name-display{flex:1;font-size:16px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 6px;border-radius:6px;transition:background .15s;}
+#app-name-display:hover{background:var(--surface);}
+#detail-toolbar{padding:10px 16px;display:flex;flex-wrap:wrap;gap:7px;border-bottom:1px solid var(--border);}
+.tool-btn{background:var(--surface);border:1px solid var(--border);color:var(--text2);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:5px;transition:background .15s,color .15s,border-color .15s;white-space:nowrap;}
+.tool-btn:hover{background:var(--surface2);color:var(--text);}
+.tool-btn.save{border-color:var(--accent);color:var(--accent);}
+.tool-btn.save:hover{background:rgba(91,141,246,.12);}
+.tool-btn.claude{border-color:var(--green);color:var(--green);}
+.tool-btn.claude:hover{background:rgba(62,207,142,.12);}
+.tool-btn.danger{border-color:var(--red);color:var(--red);}
+.tool-btn.danger:hover{background:rgba(245,101,101,.1);}
+.unsaved-badge{font-size:10px;background:var(--yellow);color:#000;border-radius:4px;padding:1px 5px;margin-left:4px;font-weight:700;}
+.tabs{display:flex;gap:2px;padding:10px 16px 0;border-bottom:1px solid var(--border);}
+.tab{padding:8px 18px;border-radius:8px 8px 0 0;cursor:pointer;font-size:13px;font-weight:600;color:var(--text2);border:1px solid transparent;border-bottom:none;transition:color .15s,background .15s;}
+.tab.active{color:var(--accent);background:var(--surface);border-color:var(--border);}
+.editors{position:relative;}
+.editor-pane{display:none;padding:12px 16px 20px;position:relative;}
+.editor-pane.active{display:block;}
+
+/* エディタラッパー：textareaとオーバーレイを重ねる */
+.editor-wrap {
+  position: relative;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  transition: border-color .15s;
+}
+.editor-wrap:focus-within { border-color: var(--accent); }
+.editor-wrap.search-active { border-color: var(--yellow); }
+
+.code-textarea {
+  width: 100%;
+  background: var(--surface);
+  border: none;
+  border-radius: var(--radius);
+  padding: 12px;
+  color: var(--text);
+  font-family: 'JetBrains Mono','Fira Code','Consolas',monospace;
+  font-size: 13px;
+  line-height: 1.65;
+  resize: vertical;
+  min-height: 300px;
+  outline: none;
+  tab-size: 2;
+  position: relative;
+  z-index: 1;
+  display: block;
+  caret-color: var(--text);
+  -webkit-text-size-adjust: 100%;
+  letter-spacing: normal;
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow-y: scroll;
+}
+/* スクロールバーを幅0にしてoverlayの描画幅と完全一致させる */
+.code-textarea::-webkit-scrollbar { width: 0; }
+/* 検索中のテキスト選択色をハイライトカラーに */
+.editor-wrap.search-active .code-textarea::selection {
+  background: rgba(245, 200, 66, 0.75);
+  color: #1a1a1a;
+}
+/* 検索オーバーレイ表示中はtextareaのテキストをそのまま表示 */
+.editor-wrap.search-active .code-textarea {
+  color: var(--text);
+}
+.autosave-hint{font-size:11px;color:var(--text2);padding:0 16px 8px;text-align:right;}
+#screen-detail.search-open .autosave-hint { padding-bottom: 72px; }
+#screen-detail.search-open .editor-pane { padding-bottom: 72px; }
+
+/* ========== MODAL ========== */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal-box{background:var(--surface);border:1px solid var(--border);border-radius:20px 20px 0 0;width:100%;max-width:480px;max-height:80dvh;display:flex;flex-direction:column;transform:translateY(60px);transition:transform .25s cubic-bezier(.4,0,.2,1);}
+.modal-overlay.open .modal-box{transform:translateY(0);}
+.modal-header{padding:16px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.modal-title{font-size:16px;font-weight:700;}
+.modal-close{background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer;line-height:1;}
+.modal-body{overflow-y:auto;flex:1;}
+.version-item{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;}
+.version-item:last-child{border-bottom:none;}
+.ver-info{flex:1;}
+.ver-label{font-size:14px;font-weight:600;}
+.ver-time{font-size:12px;color:var(--text2);margin-top:2px;}
+.restore-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:13px;transition:border-color .15s;}
+.restore-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+/* ========== DIFF ========== */
+.diff-tabs{display:flex;gap:4px;padding:10px 18px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.diff-tab{padding:5px 12px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:600;color:var(--text2);border:1px solid transparent;transition:all .15s;}
+.diff-tab.active{color:var(--accent);border-color:var(--accent);background:rgba(91,141,246,.08);}
+.diff-content{padding:10px 0;font-family:'JetBrains Mono','Fira Code',monospace;font-size:12px;line-height:1.6;}
+.diff-line{padding:1px 18px;white-space:pre-wrap;word-break:break-all;}
+.diff-line.add{background:rgba(62,207,142,.18);color:#3ecf8e;}
+.diff-line.del{background:rgba(245,101,101,.18);color:#f56565;}
+.diff-line.same{color:var(--text2);}
+.no-diff{padding:30px 18px;text-align:center;color:var(--text2);}
+
+/* ========== CONFIRM DIALOG ========== */
+.confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .15s;}
+.confirm-overlay.open{opacity:1;pointer-events:all;}
+.confirm-box{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:24px;width:100%;max-width:320px;}
+.confirm-title{font-size:16px;font-weight:700;margin-bottom:8px;}
+.confirm-msg{font-size:14px;color:var(--text2);margin-bottom:20px;line-height:1.6;}
+.confirm-btns{display:flex;gap:10px;}
+.confirm-btns button{flex:1;padding:10px;border-radius:9px;border:1px solid var(--border);cursor:pointer;font-size:14px;font-weight:600;transition:all .15s;}
+.btn-cancel{background:var(--surface);color:var(--text2);}
+.btn-cancel:hover{background:var(--surface2);}
+.btn-ok{background:var(--red);border-color:var(--red);color:#fff;}
+.btn-ok:hover{opacity:.88;}
+.btn-ok.safe{background:var(--accent);border-color:var(--accent);}
+
+/* ========== NAME EDIT INLINE ========== */
+#app-name-input{display:none;flex:1;background:var(--surface2);border:1px solid var(--accent);border-radius:8px;padding:4px 10px;color:var(--text);font-size:16px;font-weight:700;outline:none;}
+
+/* ========== TOAST ========== */
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 18px;font-size:13px;font-weight:600;box-shadow:0 4px 20px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:300;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.success{border-color:var(--green);color:var(--green);}
+.toast.warn{border-color:var(--yellow);color:var(--yellow);}
+
+/* ========== IMPORT HIDDEN ========== */
+#import-input{display:none;}
+
+/* ========== SCROLLBAR ========== */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+
+/* ========== CODE SEARCH ========== */
+.tool-btn.search-toggle.active {
+  border-color: var(--yellow);
+  color: var(--yellow);
+  background: rgba(245,200,66,.1);
+}
+
+#code-search-bar {
+  display: none;
+  flex-direction: column;
+  padding: 8px 12px 6px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 53px;
+  z-index: 4;
+  gap: 6px;
+}
+#code-search-bar.open { display: flex; }
+
+/* 検索行 */
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 置換行 */
+.replace-row {
+  display: none;
+  align-items: center;
+  gap: 6px;
+}
+#code-search-bar.replace-open .replace-row { display: flex; }
+
+#code-search-input,
+#code-replace-input {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+  transition: border-color .15s;
+  min-width: 0;
+  font-family: 'JetBrains Mono','Fira Code','Consolas',monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: none;
+  overflow: hidden;
+  min-height: 36px;
+  max-height: 120px;
+  overflow-y: auto;
+  white-space: pre;
+}
+#code-search-input:focus { border-color: var(--yellow); }
+#code-replace-input:focus { border-color: var(--accent); }
+#code-search-input::placeholder,
+#code-replace-input::placeholder { color: var(--text2); }
+
+/* 正規表現トグルボタン */
+#regex-toggle-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all .15s;
+  line-height: 1;
+  font-family: monospace;
+  -webkit-tap-highlight-color: transparent;
+}
+#regex-toggle-btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(91,141,246,.12);
+}
+#regex-toggle-btn.error {
+  border-color: var(--red);
+  color: var(--red);
+  background: rgba(245,101,101,.1);
+}
+
+/* 置換展開トグル */
+#replace-toggle-btn {
+  background: none;
+  border: none;
+  color: var(--text2);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px 5px;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: color .15s, transform .15s;
+  -webkit-tap-highlight-color: transparent;
+}
+#replace-toggle-btn:hover { color: var(--text); }
+#code-search-bar.replace-open #replace-toggle-btn { color: var(--accent); }
+
+/* 置換ボタン群 */
+.replace-btns {
+  display: flex;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.replace-action-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all .15s;
+  -webkit-tap-highlight-color: transparent;
+  font-weight: 600;
+}
+.replace-action-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.replace-action-btn.all {
+  border-color: var(--green);
+  color: var(--green);
+}
+.replace-action-btn.all:hover {
+  background: rgba(62,207,142,.1);
+}
+
+#code-search-close {
+  background: none;
+  border: none;
+  color: var(--text2);
+  font-size: 18px;
+  cursor: pointer;
+  padding: 4px 6px;
+  line-height: 1;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+#code-search-close:hover { color: var(--text); }
+
+/* 正規表現エラー表示 */
+#regex-error-msg {
+  display: none;
+  font-size: 11px;
+  color: var(--red);
+  padding: 0 2px 2px;
+}
+#code-search-bar.regex-error #regex-error-msg { display: block; }
+
+/* 下部操作バー */
+#search-nav-bar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 10px 16px;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  z-index: 50;
+  box-shadow: 0 -4px 20px rgba(0,0,0,.45);
+}
+#search-nav-bar.visible { display: flex; }
+
+#search-hit-count {
+  flex: 1;
+  font-size: 13px;
+  color: var(--yellow);
+  font-weight: 700;
+  white-space: nowrap;
+}
+#search-hit-count.no-hit { color: var(--red); }
+
+.search-nav-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 10px;
+  width: 48px;
+  height: 48px;
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .15s, border-color .15s;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.search-nav-btn:active {
+  background: rgba(245,200,66,.18);
+  border-color: var(--yellow);
+}
+
+/* ミニマップバー（エディタ右端） */
+.editor-minimap {
+  position: absolute;
+  right: 4px;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  pointer-events: none;
+  z-index: 3;
+}
+.minimap-dot {
+  position: absolute;
+  right: 1px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--yellow);
+  box-shadow: 0 0 4px var(--yellow);
+  cursor: pointer;
+  pointer-events: all;
+  transition: transform .1s;
+}
+.minimap-dot:hover { transform: scale(1.6); }
+.minimap-dot.current {
+  background: #fff;
+  box-shadow: 0 0 6px #fff;
+  width: 8px;
+  height: 8px;
+  right: 0;
+}
+
+/* ========== TXT DIFF HIGHLIGHT ========== */
+/*
+ * .code-search-overlay は textarea の真上に重なる div（z-index:2）。
+ * textarea は search-active 中 color:transparent になり文字が消える。
+ * overlay が同一フォント・同一paddingで全テキストを再描画し、
+ * ヒット箇所の <mark> だけ背景色・文字色を付ける。
+ */
+.code-search-overlay {
+  display: none; /* overlayは使用しない。ハイライトはsetSelectionRangeで行う */
+}
+
+/* ヒット行の薄背景 */
+/* so-line: overlay内の全行をblockで統一（スマホでの位置ズレ防止） */
+.so-line {
+  display: block;
+  white-space: pre-wrap;
+  word-break: break-all;
+  min-height: 1.65em;
+}
+.sh-line-match {
+  background: rgba(245, 200, 66, 0.15);
+  display: block;
+}
+.sh-line-current {
+  background: rgba(245, 200, 66, 0.28);
+  display: block;
+}
+/* 文字単位マーク：overlayのテキストは透明なので背景色のみ表示 */
+.code-search-overlay mark.sh-word {
+  background: rgba(245, 200, 66, 0.75);
+  color: transparent;
+  border-radius: 2px;
+  padding: 0;
+}
+.code-search-overlay mark.sh-word-current {
+  background: #f5c842;
+  color: transparent;
+  outline: 2px solid rgba(255,255,255,0.9);
+  border-radius: 2px;
+  padding: 0;
+}
+
+/* diff overlay（旧：ファイルインポート差分表示用） */
+.diff-highlight-overlay {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  padding: 12px;
+  pointer-events: none;
+  font-family: 'JetBrains Mono','Fira Code','Consolas',monospace;
+  font-size: 13px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow: hidden;
+  border-radius: var(--radius);
+  color: transparent;
+  z-index: 1;
+  opacity: 1;
+  transition: opacity 1s ease;
+  box-sizing: border-box;
+  tab-size: 2;
+}
+.diff-highlight-overlay.fade-out { opacity: 0; }
+.hl-line {
+  display: block;
+  white-space: pre;
+  background: transparent;
+  color: transparent;
+}
+.hl-line.changed {
+  background: rgba(245,200,66,0.28);
+  border-left: 2px solid var(--yellow);
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ========== HOME ========== -->
+  <div id="screen-home" class="screen">
+    <div id="home-header">
+      <div class="logo-mark">⚡</div>
+      <span class="home-title">コードアシスタント</span>
+      <div class="home-actions">
+        <button class="icon-btn" onclick="exportJSON()">📤</button>
+        <button class="icon-btn" onclick="document.getElementById('import-input').click()">📥</button>
+        <input type="file" id="import-input" accept=".json,.html,.htm" onchange="importFile(event)">
+      </div>
+    </div>
+    <div id="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input id="search" type="text" placeholder="アプリを検索..." oninput="renderList()">
+    </div>
+    <div id="app-list"></div>
+    <button class="fab" onclick="showCreateDialog()" title="新規作成">＋</button>
+  </div>
+
+  <!-- ========== DETAIL ========== -->
+  <div id="screen-detail" class="screen hidden">
+    <div id="detail-header">
+      <button class="back-btn" onclick="goBack()">← 戻る</button>
+      <span id="app-name-display" onclick="startEditName()"></span>
+      <input id="app-name-input" type="text" onblur="finishEditName()" onkeydown="nameKeydown(event)">
+    </div>
+    <div id="detail-toolbar">
+      <button class="tool-btn save" onclick="saveVersion()">💾 保存 <span id="unsaved-badge" class="unsaved-badge" style="display:none">●</span></button>
+      <button class="tool-btn claude" onclick="copyForClaude()">🤖 Claudeに渡す</button>
+      <button class="tool-btn" onclick="showDiff()">📊 diff</button>
+      <button class="tool-btn" onclick="showHistory()">📋 履歴</button>
+      <button class="tool-btn danger" onclick="deleteCurrentApp()">🗑 削除</button>
+      <button class="tool-btn" onclick="exportTxt()">📄 TXTで保存</button>
+      <button class="tool-btn" onclick="document.getElementById('txt-import-input').click()">📂 TXTを読込</button>
+      <button class="tool-btn search-toggle" id="search-toggle-btn" onclick="toggleCodeSearch()">🔍 検索</button>
+      <input type="file" id="txt-import-input" accept=".txt" onchange="importTxt(event)" style="display:none">
+    </div>
+
+    <!-- コード検索バー -->
+    <div id="code-search-bar">
+      <!-- 検索行 -->
+      <div class="search-row">
+        <button id="replace-toggle-btn" onclick="toggleReplaceRow()" title="置換欄を開く">⇄</button>
+        <textarea id="code-search-input" placeholder="検索..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" rows="1" oninput="onSearchInput()" onkeydown="onSearchKeydown(event)"></textarea>
+        <button id="regex-toggle-btn" onclick="toggleRegex()" title="正規表現">.*</button>
+        <button id="code-search-close" onclick="closeCodeSearch()">✕</button>
+      </div>
+      <!-- 置換行（展開時のみ表示） -->
+      <div class="replace-row">
+        <input id="code-replace-input" type="text" placeholder="置換後のテキスト..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" onkeydown="onReplaceKeydown(event)">
+        <div class="replace-btns">
+          <button class="replace-action-btn" onclick="replaceOne()" title="現在のヒットを置換（Enter）">1件</button>
+          <button class="replace-action-btn all" onclick="replaceAll()" title="全件置換">全件</button>
+        </div>
+      </div>
+      <div id="regex-error-msg"></div>
+    </div>
+    <div class="tabs">
+      <div class="tab active" data-tab="html" onclick="switchTab('html')">HTML</div>
+      <div class="tab" data-tab="js" onclick="switchTab('js')">JS</div>
+      <div class="tab" data-tab="css" onclick="switchTab('css')">CSS</div>
+    </div>
+    <div class="editors">
+      <div class="editor-pane active" id="pane-html">
+        <div class="editor-wrap" id="wrap-html">
+          <div class="code-search-overlay" id="so-html"></div>
+          <div class="diff-highlight-overlay" id="hl-html"></div>
+          <textarea class="code-textarea" id="editor-html" placeholder="HTMLコードを入力..." oninput="onEdit()" onscroll="syncOverlayScroll('html')"></textarea>
+        </div>
+        <div class="editor-minimap" id="minimap-html"></div>
+      </div>
+      <div class="editor-pane" id="pane-js">
+        <div class="editor-wrap" id="wrap-js">
+          <div class="code-search-overlay" id="so-js"></div>
+          <div class="diff-highlight-overlay" id="hl-js"></div>
+          <textarea class="code-textarea" id="editor-js" placeholder="JavaScriptコードを入力..." oninput="onEdit()" onscroll="syncOverlayScroll('js')"></textarea>
+        </div>
+        <div class="editor-minimap" id="minimap-js"></div>
+      </div>
+      <div class="editor-pane" id="pane-css">
+        <div class="editor-wrap" id="wrap-css">
+          <div class="code-search-overlay" id="so-css"></div>
+          <div class="diff-highlight-overlay" id="hl-css"></div>
+          <textarea class="code-textarea" id="editor-css" placeholder="CSSコードを入力..." oninput="onEdit()" onscroll="syncOverlayScroll('css')"></textarea>
+        </div>
+        <div class="editor-minimap" id="minimap-css"></div>
+      </div>
+    </div>
+    <div class="autosave-hint" id="autosave-hint">編集後3秒で自動保存</div>
+  </div>
+
+  <!-- ========== MODAL: 履歴 ========== -->
+  <div class="modal-overlay" id="modal-history" onclick="closeModalIf(event,'modal-history')">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span class="modal-title">📋 バージョン履歴</span>
+        <button class="modal-close" onclick="closeModal('modal-history')">×</button>
+      </div>
+      <div class="modal-body" id="history-list"></div>
+    </div>
+  </div>
+
+  <!-- ========== MODAL: diff ========== -->
+  <div class="modal-overlay" id="modal-diff" onclick="closeModalIf(event,'modal-diff')">
+    <div class="modal-box" style="max-height:90dvh;">
+      <div class="modal-header">
+        <span class="modal-title">📊 差分表示</span>
+        <button class="modal-close" onclick="closeModal('modal-diff')">×</button>
+      </div>
+      <div class="diff-tabs" id="diff-tabs">
+        <div class="diff-tab active" onclick="switchDiffTab('html')">HTML</div>
+        <div class="diff-tab" onclick="switchDiffTab('js')">JS</div>
+        <div class="diff-tab" onclick="switchDiffTab('css')">CSS</div>
+      </div>
+      <div class="modal-body" id="diff-body"></div>
+    </div>
+  </div>
+
+  <!-- ========== CONFIRM ========== -->
+  <div class="confirm-overlay" id="confirm-overlay">
+    <div class="confirm-box">
+      <div class="confirm-title" id="confirm-title"></div>
+      <div class="confirm-msg" id="confirm-msg"></div>
+      <div class="confirm-btns">
+        <button class="btn-cancel" onclick="confirmResolve(false)">キャンセル</button>
+        <button class="btn-ok" id="confirm-ok" onclick="confirmResolve(true)">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== TOAST ========== -->
+  <div class="toast" id="toast"></div>
+
+  <!-- ========== SEARCH NAV BAR ========== -->
+  <div id="search-nav-bar">
+    <span id="search-hit-count">0 件</span>
+    <button class="search-nav-btn" onclick="searchPrev()" title="前へ" aria-label="前へ">▲</button>
+    <button class="search-nav-btn" onclick="searchNext()" title="次へ" aria-label="次へ">▼</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   DATA LAYER
+   Store: { apps: { [id]: { id, name, updatedAt, html, js, css, versions:[] } } }
+   Version: { id, savedAt, html, js, css }
+============================================================ */
+const STORE_KEY = 'code_assistant_v1';
+const MAX_VERSIONS = 5;
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || { apps: {} }; }
+  catch { return { apps: {} }; }
+}
+function save(data) {
+  localStorage.setItem(STORE_KEY, JSON.stringify(data));
+}
+function getApps() { return load().apps; }
+function getApp(id) { return load().apps[id]; }
+function putApp(app) {
+  const d = load();
+  d.apps[app.id] = app;
+  save(d);
+}
+function removeApp(id) {
+  const d = load();
+  delete d.apps[id];
+  save(d);
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+/* ============================================================
+   STATE
+============================================================ */
+let currentAppId = null;
+let hasUnsaved = false;
+let autoSaveTimer = null;
+let diffData = { html:'', js:'', css:'' };
+
+/* ============================================================
+   ROUTING
+============================================================ */
+function goHome() {
+  document.getElementById('screen-home').classList.remove('hidden','slide-left');
+  document.getElementById('screen-detail').classList.add('hidden');
+  currentAppId = null;
+  hasUnsaved = false;
+  // 検索を閉じる
+  if (searchState && searchState.active) closeCodeSearch();
+  renderList();
+}
+
+function goDetail(id) {
+  currentAppId = id;
+  const app = getApp(id);
+  // populate
+  document.getElementById('app-name-display').textContent = app.name;
+  document.getElementById('editor-html').value = app.html || '';
+  document.getElementById('editor-js').value = app.js || '';
+  document.getElementById('editor-css').value = app.css || '';
+  hasUnsaved = false;
+  updateUnsavedBadge();
+  switchTab('html');
+  document.getElementById('screen-home').classList.add('slide-left');
+  setTimeout(() => {
+    document.getElementById('screen-home').classList.add('hidden');
+    document.getElementById('screen-home').classList.remove('slide-left');
+    document.getElementById('screen-detail').classList.remove('hidden');
+    document.getElementById('screen-detail').scrollTop = 0;
+  }, 250);
+}
+
+function goBack() {
+  if (hasUnsaved) {
+    confirm2('未保存の変更があります', 'このまま戻ると変更が失われます。続けますか？', '戻る', true)
+      .then(ok => { if(ok) { flushAutoSave(); goHome(); } });
+  } else {
+    goHome();
+  }
+}
+
+/* ============================================================
+   HOME
+============================================================ */
+function renderList() {
+  const apps = getApps();
+  const q = (document.getElementById('search').value || '').toLowerCase();
+  const list = document.getElementById('app-list');
+  const sorted = Object.values(apps).sort((a,b)=> (b.updatedAt||0)-(a.updatedAt||0));
+  const filtered = q ? sorted.filter(a => a.name.toLowerCase().includes(q)) : sorted;
+
+  if (!filtered.length) {
+    list.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">${q ? '🔍' : '📂'}</div>
+      <div class="empty-title">${q ? '見つかりませんでした' : 'アプリがありません'}</div>
+      <div class="empty-desc">${q ? '別のキーワードで検索してみてください' : '＋ボタンから新規作成できます'}</div>
+    </div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(app => `
+    <div class="app-card" onclick="goDetail('${app.id}')">
+      <div class="card-icon">📱</div>
+      <div class="card-body">
+        <div class="card-name">${esc(app.name)}</div>
+        <div class="card-meta">${app.updatedAt ? formatDate(app.updatedAt) : '未保存'} ・ v${(app.versions||[]).length}</div>
+      </div>
+      <span class="card-arrow">›</span>
+    </div>
+  `).join('');
+}
+
+function showCreateDialog() {
+  confirm2('新規アプリを作成', '', '作成', true, true)
+    .then(name => {
+      if (!name) return;
+      const app = { id: uid(), name, html:'', js:'', css:'', versions:[], updatedAt: Date.now() };
+      putApp(app);
+      renderList();
+      goDetail(app.id);
+    });
+}
+
+/* ============================================================
+   EDITOR
+============================================================ */
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.querySelectorAll('.editor-pane').forEach(p => p.classList.remove('active'));
+  document.getElementById('pane-' + tab).classList.add('active');
+  // 検索中なら再実行
+  if (searchState.active && searchState.query) {
+    searchState.current = 0;
+    runSearch(searchState.query);
+  }
+}
+
+function onEdit() {
+  hasUnsaved = true;
+  updateUnsavedBadge();
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(() => { autoSaveDraft(); }, 3000);
+  document.getElementById('autosave-hint').textContent = '3秒後に自動保存...';
+}
+
+function autoSaveDraft() {
+  if (!currentAppId) return;
+  const app = getApp(currentAppId);
+  app.html = document.getElementById('editor-html').value;
+  app.js = document.getElementById('editor-js').value;
+  app.css = document.getElementById('editor-css').value;
+  app.updatedAt = Date.now();
+  putApp(app);
+  document.getElementById('autosave-hint').textContent = '自動保存しました ✓';
+  setTimeout(() => {
+    document.getElementById('autosave-hint').textContent = '編集後3秒で自動保存';
+  }, 2000);
+}
+
+function flushAutoSave() {
+  clearTimeout(autoSaveTimer);
+  if (hasUnsaved) autoSaveDraft();
+}
+
+function updateUnsavedBadge() {
+  document.getElementById('unsaved-badge').style.display = hasUnsaved ? 'inline' : 'none';
+}
+
+/* ============================================================
+   VERSION
+============================================================ */
+function saveVersion() {
+  if (!currentAppId) return;
+  flushAutoSave();
+  const app = getApp(currentAppId);
+  const ver = {
+    id: uid(),
+    savedAt: Date.now(),
+    html: app.html,
+    js: app.js,
+    css: app.css,
+  };
+  app.versions = app.versions || [];
+  app.versions.unshift(ver);
+  if (app.versions.length > MAX_VERSIONS) app.versions = app.versions.slice(0, MAX_VERSIONS);
+  app.updatedAt = Date.now();
+  putApp(app);
+  hasUnsaved = false;
+  updateUnsavedBadge();
+  showToast('バージョンを保存しました', 'success');
+}
+
+/* ============================================================
+   HISTORY MODAL
+============================================================ */
+function showHistory() {
+  const app = getApp(currentAppId);
+  const versions = app.versions || [];
+  const list = document.getElementById('history-list');
+  if (!versions.length) {
+    list.innerHTML = '<div class="no-diff">保存済みバージョンはありません</div>';
+  } else {
+    list.innerHTML = versions.map((v, i) => `
+      <div class="version-item">
+        <div class="ver-info">
+          <div class="ver-label">v${versions.length - i}  ${i === 0 ? '（最新）' : ''}</div>
+          <div class="ver-time">${formatDate(v.savedAt)}</div>
+        </div>
+        <button class="restore-btn" onclick="restoreVersion('${v.id}')">復元</button>
+      </div>
+    `).join('');
+  }
+  openModal('modal-history');
+}
+
+async function restoreVersion(verId) {
+  const app = getApp(currentAppId);
+  const ver = (app.versions || []).find(v => v.id === verId);
+  if (!ver) return;
+  const ok = await confirm2('バージョンを復元', `このバージョンに復元します。現在の内容は上書きされます。`, '復元する', true);
+  if (!ok) return;
+  app.html = ver.html;
+  app.js = ver.js;
+  app.css = ver.css;
+  app.updatedAt = Date.now();
+  putApp(app);
+  document.getElementById('editor-html').value = ver.html;
+  document.getElementById('editor-js').value = ver.js;
+  document.getElementById('editor-css').value = ver.css;
+  hasUnsaved = false;
+  updateUnsavedBadge();
+  closeModal('modal-history');
+  showToast('復元しました', 'success');
+}
+
+/* ============================================================
+   DIFF MODAL
+============================================================ */
+function showDiff() {
+  const app = getApp(currentAppId);
+  const versions = app.versions || [];
+  if (!versions.length) { showToast('保存済みバージョンがありません', 'warn'); return; }
+  const prev = versions[0];
+  diffData = {
+    html: computeDiff(prev.html || '', app.html || ''),
+    js:   computeDiff(prev.js   || '', app.js   || ''),
+    css:  computeDiff(prev.css  || '', app.css   || ''),
+  };
+  // reset tabs
+  document.querySelectorAll('.diff-tab').forEach((t,i) => t.classList.toggle('active', i===0));
+  renderDiff('html');
+  openModal('modal-diff');
+}
+
+function switchDiffTab(tab) {
+  document.querySelectorAll('.diff-tab').forEach(t => {
+    t.classList.toggle('active', t.textContent.toLowerCase() === tab);
+  });
+  renderDiff(tab);
+}
+
+function renderDiff(tab) {
+  const lines = diffData[tab];
+  if (!lines || !lines.length) {
+    document.getElementById('diff-body').innerHTML = '<div class="no-diff">差分はありません</div>';
+    return;
+  }
+  const hasChanges = lines.some(l => l.type !== 'same');
+  if (!hasChanges) {
+    document.getElementById('diff-body').innerHTML = '<div class="no-diff">変更はありません</div>';
+    return;
+  }
+  document.getElementById('diff-body').innerHTML = `<div class="diff-content">${
+    lines.map(l => `<div class="diff-line ${l.type}">${l.type==='add'?'+ ':l.type==='del'?'- ':'  '}${esc(l.text)}</div>`).join('')
+  }</div>`;
+}
+
+function computeDiff(oldStr, newStr) {
+  const oldLines = oldStr.split('\n');
+  const newLines = newStr.split('\n');
+  // Simple LCS-based diff
+  const m = oldLines.length, n = newLines.length;
+  const dp = Array.from({length: m+1}, () => new Array(n+1).fill(0));
+  for (let i = m-1; i >= 0; i--)
+    for (let j = n-1; j >= 0; j--)
+      dp[i][j] = oldLines[i] === newLines[j]
+        ? dp[i+1][j+1]+1
+        : Math.max(dp[i+1][j], dp[i][j+1]);
+  const result = [];
+  let i=0, j=0;
+  while (i < m || j < n) {
+    if (i < m && j < n && oldLines[i] === newLines[j]) {
+      result.push({type:'same', text: oldLines[i]}); i++; j++;
+    } else if (j < n && (i >= m || dp[i][j+1] >= dp[i+1][j])) {
+      result.push({type:'add', text: newLines[j]}); j++;
+    } else {
+      result.push({type:'del', text: oldLines[i]}); i++;
+    }
+  }
+  return result;
+}
+
+/* ============================================================
+   CLAUDE COPY
+============================================================ */
+function copyForClaude() {
+  const app = getApp(currentAppId);
+  const text = `以下のコードを修正してください。\n【HTML】\n${app.html||''}\n【CSS】\n${app.css||''}\n【JS】\n${app.js||''}`;
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('クリップボードにコピーしました ✓', 'success');
+  }).catch(() => {
+    // fallback
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('コピーしました', 'success');
+  });
+}
+
+/* ============================================================
+   APP NAME EDIT
+============================================================ */
+function startEditName() {
+  const display = document.getElementById('app-name-display');
+  const input = document.getElementById('app-name-input');
+  input.value = display.textContent;
+  display.style.display = 'none';
+  input.style.display = 'block';
+  input.focus();
+  input.select();
+}
+
+function finishEditName() {
+  const display = document.getElementById('app-name-display');
+  const input = document.getElementById('app-name-input');
+  const name = input.value.trim() || display.textContent;
+  display.textContent = name;
+  input.style.display = 'none';
+  display.style.display = '';
+  if (!currentAppId) return;
+  const app = getApp(currentAppId);
+  app.name = name;
+  app.updatedAt = Date.now();
+  putApp(app);
+}
+
+function nameKeydown(e) {
+  if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
+  if (e.key === 'Escape') {
+    const app = getApp(currentAppId);
+    document.getElementById('app-name-input').value = app.name;
+    e.target.blur();
+  }
+}
+
+/* ============================================================
+   DELETE
+============================================================ */
+async function deleteCurrentApp() {
+  const ok = await confirm2('アプリを削除', 'このアプリとすべてのバージョンを削除します。この操作は取り消せません。', '削除する', false);
+  if (!ok) return;
+  clearTimeout(autoSaveTimer);
+  removeApp(currentAppId);
+  hasUnsaved = false;
+  goHome();
+  showToast('削除しました');
+}
+
+/* ============================================================
+   EXPORT / IMPORT
+============================================================ */
+function exportJSON() {
+  const data = load();
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `code-assistant-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('エクスポートしました', 'success');
+}
+
+function importFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  const reader = new FileReader();
+  if (ext === 'json') {
+    // --- JSONインポート：全アプリ一括復元 ---
+    reader.onload = async e => {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (!data.apps) throw new Error('invalid');
+        const ok = await confirm2('データをインポート', `${Object.keys(data.apps).length}件のアプリが含まれています。現在のデータは上書きされます。`, 'インポート', true);
+        if (!ok) return;
+        save(data);
+        renderList();
+        showToast('インポートしました', 'success');
+      } catch {
+        showToast('ファイルが無効です', 'warn');
+      }
+    };
+  } else if (ext === 'html' || ext === 'htm') {
+    // --- HTMLインポート：新規アプリとして登録 ---
+    reader.onload = async e => {
+      const htmlSource = e.target.result;
+      const appName = file.name.replace(/\.(html?|htm)$/i, '');
+      const ok = await confirm2(
+        'HTMLファイルをインポート',
+        `「${appName}」として新規アプリを作成し、HTMLエディタに読み込みます。`,
+        '読み込む', true
+      );
+      if (!ok) return;
+      const app = {
+        id: uid(),
+        name: appName,
+        html: htmlSource,
+        js: '',
+        css: '',
+        versions: [],
+        updatedAt: Date.now()
+      };
+      putApp(app);
+      renderList();
+      showToast(`「${appName}」を読み込みました`, 'success');
+      goDetail(app.id);
+    };
+  } else {
+    showToast('対応していないファイル形式です', 'warn');
+    event.target.value = '';
+    return;
+  }
+  reader.readAsText(file, 'UTF-8');
+  event.target.value = '';
+}
+
+/* ============================================================
+   MODAL HELPERS
+============================================================ */
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+function closeModalIf(e, id) {
+  if (e.target === document.getElementById(id)) closeModal(id);
+}
+
+/* ============================================================
+   CONFIRM DIALOG
+============================================================ */
+let confirmResolve = () => {};
+
+function confirm2(title, msg, okLabel = 'OK', safe = true, isInput = false) {
+  return new Promise(resolve => {
+    document.getElementById('confirm-title').textContent = title;
+    const msgEl = document.getElementById('confirm-msg');
+    if (isInput) {
+      msgEl.innerHTML = `<input id="confirm-input" type="text" placeholder="アプリ名を入力..." style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px;color:var(--text);font-size:14px;outline:none;margin-top:4px;">`;
+      setTimeout(() => {
+        const inp = document.getElementById('confirm-input');
+        inp.focus();
+        inp.onkeydown = e => { if(e.key==='Enter') confirmResolve(inp.value.trim()); if(e.key==='Escape') confirmResolve(null); };
+      }, 50);
+    } else {
+      msgEl.textContent = msg;
+    }
+    const okBtn = document.getElementById('confirm-ok');
+    okBtn.textContent = okLabel;
+    okBtn.className = 'btn-ok' + (safe ? ' safe' : '');
+    document.getElementById('confirm-overlay').classList.add('open');
+    confirmResolve = (val) => {
+      document.getElementById('confirm-overlay').classList.remove('open');
+      if (isInput) {
+        resolve(val === false ? null : (val || document.getElementById('confirm-input')?.value?.trim() || null));
+      } else {
+        resolve(val);
+      }
+    };
+  });
+}
+
+/* ============================================================
+   TOAST
+============================================================ */
+let toastTimer;
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (type ? ' '+type : '');
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+/* ============================================================
+   UTILS
+============================================================ */
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function formatDate(ts) {
+  const d = new Date(ts);
+  const now = new Date();
+  const diff = now - d;
+  if (diff < 60000) return 'たった今';
+  if (diff < 3600000) return `${Math.floor(diff/60000)}分前`;
+  if (diff < 86400000) return `${Math.floor(diff/3600000)}時間前`;
+  const mm = String(d.getMonth()+1).padStart(2,'0');
+  const dd = String(d.getDate()).padStart(2,'0');
+  const hh = String(d.getHours()).padStart(2,'0');
+  const mn = String(d.getMinutes()).padStart(2,'0');
+  return `${d.getFullYear()}/${mm}/${dd} ${hh}:${mn}`;
+}
+
+/* ============================================================
+   TXT EXPORT / IMPORT + DIFF HIGHLIGHT
+============================================================ */
+function getActiveTab() {
+  const active = document.querySelector('.tab.active');
+  return active ? active.dataset.tab : 'html';
+}
+
+function exportTxt() {
+  const tab = getActiveTab();
+  const code = document.getElementById('editor-' + tab).value;
+  const app = getApp(currentAppId);
+  const fileName = `${app.name}-${tab}-${new Date().toISOString().slice(0,10)}.txt`;
+  const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`${tab.toUpperCase()} をTXTで保存しました`, 'success');
+}
+
+async function importTxt(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const tab = getActiveTab();
+  const ok = await confirm2(
+    'TXTファイルを読込',
+    `現在の ${tab.toUpperCase()} タブの内容を「${file.name}」で上書きします。`,
+    '上書きする',
+    true
+  );
+  if (!ok) { event.target.value = ''; return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    const textarea = document.getElementById('editor-' + tab);
+    const oldCode = textarea.value;
+    const newCode = e.target.result;
+    textarea.value = newCode;
+    onEdit();
+    showDiffHighlight(tab, oldCode, newCode);
+    showToast(`${tab.toUpperCase()} タブに読み込みました`, 'success');
+  };
+  reader.readAsText(file, 'UTF-8');
+  event.target.value = '';
+}
+
+function showDiffHighlight(tab, oldCode, newCode) {
+  const overlay = document.getElementById('hl-' + tab);
+  if (!overlay) return;
+  const textarea = document.getElementById('editor-' + tab);
+  const oldLines = oldCode.split('\n');
+  const newLines = newCode.split('\n');
+
+  const changedSet = new Set();
+  const maxLen = newLines.length;
+  for (let i = 0; i < maxLen; i++) {
+    if (oldLines[i] !== newLines[i]) changedSet.add(i);
+  }
+
+  // 各行を \n で区切られた span として描画（pre-wrap に合わせる）
+  overlay.innerHTML = newLines.map((line, i) =>
+    `<span class="hl-line${changedSet.has(i) ? ' changed' : ''}">${escOverlay(line) || '\u00a0'}\n</span>`
+  ).join('');
+
+  // scrollTop 同期
+  overlay.scrollTop = textarea.scrollTop;
+
+  overlay.classList.remove('fade-out');
+  overlay.style.opacity = '1';
+  overlay.style.transition = 'none';
+
+  setTimeout(() => {
+    overlay.style.transition = 'opacity 1s ease';
+    overlay.classList.add('fade-out');
+  }, 3000);
+}
+
+/* ============================================================
+   CODE SEARCH  — v3: 正規表現 + 置換（1件/全件）対応
+============================================================ */
+let searchState = {
+  query: '',
+  hits: [],      // lineIndex[]
+  hitWords: [],  // { lineIdx, matchStart, matchLen }[] — 文字単位のヒット位置（全マッチ）
+  current: -1,   // hitWords のインデックス
+  active: false,
+  hasJumped: false,
+  useRegex: false,
+};
+
+/* ---- regex-toggle ---- */
+function toggleRegex() {
+  searchState.useRegex = !searchState.useRegex;
+  const btn = document.getElementById('regex-toggle-btn');
+  btn.classList.toggle('active', searchState.useRegex);
+  onSearchInput(); // 再検索
+}
+
+/* ---- replace-row toggle ---- */
+function toggleReplaceRow() {
+  const bar = document.getElementById('code-search-bar');
+  const open = bar.classList.toggle('replace-open');
+  if (open) {
+    setTimeout(() => document.getElementById('code-replace-input').focus(), 50);
+  }
+}
+
+/* ---- 検索クエリを正規表現に変換（失敗時 null） ---- */
+function buildRegex(q, useRegex, dotAll = false) {
+  const bar = document.getElementById('code-search-bar');
+  const errEl = document.getElementById('regex-error-msg');
+  bar.classList.remove('regex-error');
+  errEl.textContent = '';
+  if (!q) return null;
+  const flags = 'gi' + (dotAll ? 's' : '');
+  try {
+    if (useRegex) {
+      return new RegExp(q, flags);
+    } else {
+      // 複数行検索：各行をエスケープし、行間の水平空白差異を吸収
+      const lines = q.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+      if (lines.length <= 1) {
+        return new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags);
+      } else {
+        const pattern = lines
+          .map(line => line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+          .join('[^\\S\\n]*\\n[^\\S\\n]*');
+        return new RegExp(pattern, flags);
+      }
+    }
+  } catch(e) {
+    bar.classList.add('regex-error');
+    document.getElementById('regex-toggle-btn').classList.add('error');
+    errEl.textContent = '正規表現エラー: ' + e.message;
+    return null;
+  }
+}
+
+/* ---- HTML エスケープ（overlay用） ---- */
+function escOverlay(s) {
+  return String(s)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;');
+}
+
+/* ---- overlay scroll 同期（textarea.onscroll → overlay） ---- */
+function syncOverlayScroll(tab) {
+  const ta  = document.getElementById('editor-' + tab);
+  const so  = document.getElementById('so-' + tab);
+  const hl  = document.getElementById('hl-' + tab);
+  if (so) so.scrollTop = ta.scrollTop;
+  if (hl) hl.scrollTop = ta.scrollTop;
+}
+
+/* ---- textarea の高さ変化を overlay に反映 ---- */
+function syncOverlaySize(tab) {
+  const ta   = document.getElementById('editor-' + tab);
+  const wrap = document.getElementById('wrap-' + tab);
+  if (!ta || !wrap) return;
+  wrap.style.height = '';
+}
+
+function toggleCodeSearch() {
+  const bar    = document.getElementById('code-search-bar');
+  const btn    = document.getElementById('search-toggle-btn');
+  const detail = document.getElementById('screen-detail');
+  if (bar.classList.contains('open')) {
+    closeCodeSearch();
+  } else {
+    bar.classList.add('open');
+    btn.classList.add('active');
+    detail.classList.add('search-open');
+    searchState.active = true;
+    setTimeout(() => document.getElementById('code-search-input').focus(), 50);
+  }
+}
+
+function closeCodeSearch() {
+  const bar = document.getElementById('code-search-bar');
+  bar.classList.remove('open', 'replace-open', 'regex-error');
+  document.getElementById('search-toggle-btn').classList.remove('active');
+  document.getElementById('search-nav-bar').classList.remove('visible');
+  document.getElementById('screen-detail').classList.remove('search-open');
+  document.getElementById('code-search-input').value = '';
+  document.getElementById('code-search-input').style.height = '';
+  document.getElementById('code-replace-input').value = '';
+  document.getElementById('regex-toggle-btn').classList.remove('active', 'error');
+  searchState = { query:'', hits:[], hitWords:[], current:-1, active:false, hasJumped:false, useRegex: false };
+  clearSearchOverlay();
+  clearAllMinimaps();
+  ['html','js','css'].forEach(t => {
+    const w = document.getElementById('wrap-' + t);
+    if (w) w.classList.remove('search-active');
+  });
+}
+
+function onSearchInput() {
+  document.getElementById('regex-toggle-btn').classList.remove('error');
+  const el = document.getElementById('code-search-input');
+  // 自動リサイズ
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  // \r\n → \n、\r → \n に正規化（コピペ時のWindows/Mac改行対応）
+  const q = el.value.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  searchState.query = q;
+  searchState.hasJumped = false;
+  runSearch(q);
+}
+
+function onSearchKeydown(e) {
+  if (e.key === 'Enter') {
+    if (e.shiftKey) {
+      // Shift+Enter → 改行（デフォルト動作そのまま）
+      return;
+    }
+    // Enter単独 → 次ヒットへジャンプ（改行は挿入しない）
+    e.preventDefault();
+    const { hitWords } = searchState;
+    if (!hitWords.length) return;
+    if (!searchState.hasJumped) {
+      searchState.hasJumped = true;
+      jumpToHit();
+    } else {
+      searchNext();
+    }
+  }
+  if (e.key === 'Escape') closeCodeSearch();
+}
+
+function onReplaceKeydown(e) {
+  if (e.key === 'Enter') { e.preventDefault(); replaceOne(); }
+  if (e.key === 'Escape') closeCodeSearch();
+}
+
+/* ============================================================
+   メイン検索処理
+============================================================ */
+function runSearch(q) {
+  const tab      = getActiveTab();
+  const textarea = document.getElementById('editor-' + tab);
+  // \r\n → \n に正規化（textarea・コピペ両対応）
+  const text = textarea.value.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+
+  clearSearchOverlay();
+  clearAllMinimaps();
+
+  const wrap = document.getElementById('wrap-' + tab);
+
+  if (!q || q.length < 1) {
+    document.getElementById('search-nav-bar').classList.remove('visible');
+    searchState.hits     = [];
+    searchState.hitWords = [];
+    searchState.current  = -1;
+    if (wrap) wrap.classList.remove('search-active');
+    return;
+  }
+
+  if (wrap) wrap.classList.add('search-active');
+
+  // 複数行対応：s フラグ（dotAll）付きで全文マッチ
+  const regex = buildRegex(q, searchState.useRegex, true);
+  if (!regex) {
+    document.getElementById('search-nav-bar').classList.remove('visible');
+    searchState.hits = []; searchState.hitWords = []; searchState.current = -1;
+    return;
+  }
+
+  const lines    = text.split('\n');
+  const lineHits = new Set();
+  const hitWords = [];
+
+  // 各行の先頭オフセット（全文中）を事前計算
+  const lineOffsets = [];
+  let acc = 0;
+  for (const line of lines) {
+    lineOffsets.push(acc);
+    acc += line.length + 1; // +1 は改行
+  }
+
+  // 全文に対してマッチ → 行番号・行内オフセットに変換
+  let m;
+  regex.lastIndex = 0;
+  while ((m = regex.exec(text)) !== null) {
+    const absStart = m.index;
+    const absEnd   = m.index + m[0].length;
+    const matchLen = m[0].length;
+
+    // absStart が含まれる行を二分探索
+    let lo = 0, hi = lines.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (lineOffsets[mid] <= absStart) lo = mid; else hi = mid - 1;
+    }
+    const lineIdx     = lo;
+    const inLineStart = absStart - lineOffsets[lineIdx];
+
+    lineHits.add(lineIdx);
+    hitWords.push({ lineIdx, matchStart: inLineStart, matchLen, absStart, absEnd });
+
+    if (matchLen === 0) regex.lastIndex++;
+  }
+
+  searchState.hits     = [...lineHits].sort((a,b) => a-b);
+  searchState.hitWords = hitWords;
+  searchState.current  = hitWords.length > 0 ? 0 : -1;
+  searchState.hasJumped = false;
+
+  updateSearchNavBar();
+  renderMinimap(tab, textarea, lines.length, searchState.hits, searchState.current);
+}
+
+function searchNext() {
+  const { hitWords } = searchState;
+  if (!hitWords.length) return;
+  searchState.current = (searchState.current + 1) % hitWords.length;
+  jumpToHit();
+}
+
+function searchPrev() {
+  const { hitWords } = searchState;
+  if (!hitWords.length) return;
+  searchState.current = (searchState.current - 1 + hitWords.length) % hitWords.length;
+  jumpToHit();
+}
+
+function jumpToHit() {
+  const tab      = getActiveTab();
+  const textarea = document.getElementById('editor-' + tab);
+  const lines    = textarea.value.split('\n');
+  const { hitWords, current } = searchState;
+
+  updateSearchNavBar();
+  renderMinimap(tab, textarea, lines.length, searchState.hits, current);
+
+  if (hitWords[current] !== undefined) {
+    highlightCurrentHit(textarea, lines, hitWords[current], true);
+  }
+}
+
+/* ---- 現在のヒットをsetSelectionRangeで選択してスクロール ---- */
+function highlightCurrentHit(textarea, lines, hit, moveFocus = false) {
+  // absStart/absEnd があればそれを使う（複数行マッチ対応）
+  let offset, mLen;
+  if (hit.absStart !== undefined) {
+    offset = hit.absStart;
+    mLen   = hit.absEnd - hit.absStart;
+  } else {
+    offset = 0;
+    for (let i = 0; i < hit.lineIdx; i++) offset += lines[i].length + 1;
+    offset += hit.matchStart;
+    mLen = hit.matchLen;
+  }
+
+  if (moveFocus) {
+    textarea.focus();
+    textarea.setSelectionRange(offset, offset + mLen);
+  }
+
+  const style      = getComputedStyle(textarea);
+  const lineHeight = parseFloat(style.lineHeight) || (parseFloat(style.fontSize) * 1.65);
+  const paddingTop = parseFloat(style.paddingTop) || 12;
+  const targetTop  = paddingTop + hit.lineIdx * lineHeight;
+  const visible    = textarea.clientHeight;
+  textarea.scrollTop = Math.max(0, targetTop - visible * 0.4);
+}
+
+function updateSearchNavBar() {
+  const { hitWords, current } = searchState;
+  const bar     = document.getElementById('search-nav-bar');
+  const countEl = document.getElementById('search-hit-count');
+
+  bar.classList.add('visible');
+  if (hitWords.length === 0) {
+    countEl.textContent = '見つかりません';
+    countEl.classList.add('no-hit');
+  } else {
+    countEl.textContent = `${current + 1} / ${hitWords.length} 件`;
+    countEl.classList.remove('no-hit');
+  }
+}
+
+/* ============================================================
+   置換処理
+============================================================ */
+
+/* ---- 1件置換：現在ヒット中の箇所のみ ---- */
+function replaceOne() {
+  const { hitWords, current, query, useRegex } = searchState;
+  if (current < 0 || !hitWords.length) {
+    showToast('置換するヒットがありません', 'warn');
+    return;
+  }
+  const tab      = getActiveTab();
+  const textarea = document.getElementById('editor-' + tab);
+  const text     = textarea.value.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const replaceWith = document.getElementById('code-replace-input').value;
+
+  const hit = hitWords[current];
+  // absStart/absEnd があればそれを使う（複数行マッチ対応）
+  const offset = hit.absStart !== undefined ? hit.absStart
+    : (() => { let o = 0; const ls = text.split('\n'); for(let i=0;i<hit.lineIdx;i++) o+=ls[i].length+1; return o+hit.matchStart; })();
+  const endOff = hit.absEnd   !== undefined ? hit.absEnd   : offset + hit.matchLen;
+
+  let replaced = replaceWith;
+  if (useRegex) {
+    const regex = buildRegex(query, true, true);
+    if (regex) {
+      const matchedText = text.slice(offset, endOff);
+      replaced = matchedText.replace(regex, replaceWith);
+    }
+  }
+
+  const newText = text.slice(0, offset) + replaced + text.slice(endOff);
+  textarea.value = newText;
+  onEdit();
+
+  runSearch(searchState.query);
+  if (searchState.hitWords.length > 0) {
+    searchState.current = Math.min(current, searchState.hitWords.length - 1);
+    jumpToHit();
+  } else {
+    updateSearchNavBar();
+  }
+  showToast('1件置換しました', 'success');
+}
+
+/* ---- 全件置換 ---- */
+async function replaceAll() {
+  const { query, useRegex } = searchState;
+  if (!query) { showToast('検索キーワードがありません', 'warn'); return; }
+  const tab      = getActiveTab();
+  const textarea = document.getElementById('editor-' + tab);
+  const replaceWith = document.getElementById('code-replace-input').value;
+  const totalHits = searchState.hitWords.length;
+
+  if (!totalHits) { showToast('ヒットがありません', 'warn'); return; }
+
+  const ok = await confirm2(
+    '全件置換',
+    `${totalHits} 件を「${replaceWith || '（空文字）'}」に置換します。この操作は元に戻せません。`,
+    '置換する',
+    false
+  );
+  if (!ok) return;
+
+  const regex = buildRegex(query, useRegex);
+  if (!regex) return;
+  regex.lastIndex = 0;
+
+  textarea.value = textarea.value.replace(regex, replaceWith);
+  onEdit();
+
+  // 全件置換後は検索クリア
+  runSearch(searchState.query);
+  showToast(`${totalHits} 件を置換しました`, 'success');
+}
+
+/* ============================================================
+   検索ハイライト：setSelectionRangeで選択表示（overlay廃止）
+============================================================ */
+function renderSearchOverlay(tab, lines, q, currentWordIdx) {
+  // overlay方式廃止。何もしない。
+}
+
+function clearSearchOverlay() {
+  ['html','js','css'].forEach(tab => {
+    const so = document.getElementById('so-' + tab);
+    if (so) so.innerHTML = '';
+  });
+}
+
+/* ============================================================
+   ミニマップ（エディタ右端ドット）
+   ※ ドットの % 位置は「コンテンツ全体の高さ」に対する割合で計算
+============================================================ */
+function renderMinimap(tab, textarea, totalLines, lineHits, currentWordIdx) {
+  const map = document.getElementById('minimap-' + tab);
+  if (!map) return;
+
+  const style      = getComputedStyle(textarea);
+  const lineHeight = parseFloat(style.lineHeight) || (parseFloat(style.fontSize) * 1.65);
+  const paddingTop = parseFloat(style.paddingTop) || 12;
+  const totalH     = paddingTop * 2 + totalLines * lineHeight;
+
+  // 現在のヒット行
+  const curWordIdx = typeof currentWordIdx === 'number' ? currentWordIdx : searchState.current;
+  const curLineIdx = searchState.hitWords[curWordIdx]?.lineIdx ?? -1;
+
+  map.innerHTML = lineHits.map((lineIdx, i) => {
+    const pct      = totalH > 0 ? ((paddingTop + lineIdx * lineHeight) / totalH) * 100 : 0;
+    const isCurrent = lineIdx === curLineIdx;
+    return `<div
+      class="minimap-dot${isCurrent ? ' current' : ''}"
+      style="top:${pct.toFixed(2)}%"
+      onclick="jumpToMinimapLine(${lineIdx})"
+      title="${lineIdx + 1}行目"
+    ></div>`;
+  }).join('');
+}
+
+function clearAllMinimaps() {
+  ['html','js','css'].forEach(tab => {
+    const map = document.getElementById('minimap-' + tab);
+    if (map) map.innerHTML = '';
+  });
+}
+
+/* ミニマップのドットタップ → 行にジャンプ */
+function jumpToMinimapLine(lineIdx) {
+  // hitWords の中から lineIdx に対応する最初のマッチを探す
+  const idx = searchState.hitWords.findIndex(w => w.lineIdx === lineIdx);
+  if (idx !== -1) {
+    searchState.current = idx;
+    jumpToHit(); // jumpToHit内でmoveFocus=trueが渡される
+  } else {
+    // 一致する wordHit がなければ直接スクロールだけ
+    const tab = getActiveTab();
+    const ta  = document.getElementById('editor-' + tab);
+    scrollToWordHit(ta, lineIdx);
+  }
+}
+
+/* タブ切り替え時に検索を再実行（switchTab 内で処理済み） */
+
+/* ============================================================
+   INIT
+============================================================ */
+renderList();
+</script>
+</body>
+</html>
